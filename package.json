@@ -1,0 +1,12 @@
+{
+  "name": "interplay-arena",
+  "version": "1.0.0",
+  "description": "Multiplayer top-down shooter for Interplay",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.16.0"
+  }
+}

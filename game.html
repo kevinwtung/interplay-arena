@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interplay Arena</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Gothic+A1:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #0a0a0a;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Gothic A1', sans-serif;
+            color: #ffffff;
+            overflow: hidden;
+        }
+        
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: #1a1a1a;
+            border-bottom: 2px solid #333;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 100;
+        }
+        
+        .logo {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 16px;
+            color: #d32f2f;
+            text-shadow: 2px 2px 0 #000;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 30px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+        }
+        
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .stat-label {
+            color: #666;
+        }
+        
+        .stat-value {
+            color: #fff;
+        }
+        
+        .stat-value.health { color: #2ecc71; }
+        .stat-value.ammo { color: #f39c12; }
+        .stat-value.kills { color: #e74c3c; }
+        
+        #game-container {
+            position: relative;
+            margin-top: 60px;
+        }
+        
+        #game-canvas {
+            border: 3px solid #333;
+            background: #1a1a1a;
+            image-rendering: pixelated;
+            cursor: crosshair;
+        }
+        
+        /* Join Screen */
+        #join-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+        
+        #join-screen.hidden {
+            display: none;
+        }
+        
+        .join-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 32px;
+            color: #d32f2f;
+            margin-bottom: 10px;
+            text-shadow: 4px 4px 0 #000;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .join-subtitle {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+            color: #666;
+            margin-bottom: 40px;
+        }
+        
+        .join-form {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .join-input {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+            padding: 15px 20px;
+            background: #1a1a1a;
+            border: 3px solid #333;
+            color: #fff;
+            text-align: center;
+            width: 300px;
+        }
+        
+        .join-input:focus {
+            outline: none;
+            border-color: #d32f2f;
+        }
+        
+        .join-input::placeholder {
+            color: #444;
+        }
+        
+        .join-btn {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 14px;
+            padding: 15px 40px;
+            background: #d32f2f;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .join-btn:hover {
+            background: #e74c3c;
+            transform: scale(1.05);
+        }
+        
+        .join-btn:disabled {
+            background: #333;
+            cursor: not-allowed;
+        }
+        
+        .controls-info {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 8px;
+            color: #444;
+            margin-top: 40px;
+            text-align: center;
+            line-height: 2;
+        }
+        
+        /* Leaderboard */
+        #leaderboard {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            background: rgba(26, 26, 26, 0.9);
+            border: 2px solid #333;
+            padding: 15px;
+            min-width: 200px;
+            z-index: 50;
+        }
+        
+        .lb-title {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+            color: #d32f2f;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .lb-entry {
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 8px;
+            padding: 5px 0;
+            border-bottom: 1px solid #333;
+        }
+        
+        .lb-entry:last-child {
+            border-bottom: none;
+        }
+        
+        .lb-name {
+            color: #fff;
+            max-width: 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .lb-kills {
+            color: #f39c12;
+        }
+        
+        .lb-entry.you .lb-name {
+            color: #2ecc71;
+        }
+        
+        /* Kill Feed */
+        #kill-feed {
+            position: fixed;
+            top: 70px;
+            left: 20px;
+            z-index: 50;
+        }
+        
+        .kill-msg {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 8px;
+            background: rgba(0,0,0,0.7);
+            padding: 8px 12px;
+            margin-bottom: 5px;
+            animation: fadeOut 5s forwards;
+        }
+        
+        @keyframes fadeOut {
+            0%, 80% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        
+        .kill-msg .killer { color: #e74c3c; }
+        .kill-msg .victim { color: #3498db; }
+        
+        /* Respawn Screen */
+        #respawn-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 150;
+        }
+        
+        #respawn-screen.show {
+            display: flex;
+        }
+        
+        .respawn-text {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 24px;
+            color: #d32f2f;
+            margin-bottom: 20px;
+        }
+        
+        .respawn-hint {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 10px;
+            color: #666;
+        }
+        
+        /* Connection Status */
+        #connection-status {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 8px;
+            padding: 8px 12px;
+            background: rgba(0,0,0,0.7);
+            border-radius: 4px;
+        }
+        
+        #connection-status.connected { color: #2ecc71; }
+        #connection-status.disconnected { color: #e74c3c; }
+        #connection-status.connecting { color: #f39c12; }
+    </style>
+</head>
+<body>
+    <!-- Join Screen -->
+    <div id="join-screen">
+        <div class="join-title">INTERPLAY ARENA</div>
+        <div class="join-subtitle">TOP-DOWN SHOOTER</div>
+        <div class="join-form">
+            <input type="text" id="player-name" class="join-input" placeholder="ENTER NAME" maxlength="15" autofocus>
+            <button id="join-btn" class="join-btn">JOIN GAME</button>
+        </div>
+        <div class="controls-info">
+            WASD - MOVE<br>
+            MOUSE - AIM<br>
+            LEFT CLICK - SHOOT<br>
+            SPACE - RESPAWN
+        </div>
+    </div>
+    
+    <!-- Header -->
+    <div class="header">
+        <div class="logo">INTERPLAY ARENA</div>
+        <div class="stats">
+            <div class="stat">
+                <span class="stat-label">HP</span>
+                <span class="stat-value health" id="health-display">10</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">AMMO</span>
+                <span class="stat-value ammo" id="ammo-display">3</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">KILLS</span>
+                <span class="stat-value kills" id="kills-display">0</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Game Canvas -->
+    <div id="game-container">
+        <canvas id="game-canvas" width="800" height="600"></canvas>
+    </div>
+    
+    <!-- Leaderboard -->
+    <div id="leaderboard">
+        <div class="lb-title">LEADERBOARD</div>
+        <div id="lb-entries"></div>
+    </div>
+    
+    <!-- Kill Feed -->
+    <div id="kill-feed"></div>
+    
+    <!-- Respawn Screen -->
+    <div id="respawn-screen">
+        <div class="respawn-text">YOU DIED</div>
+        <div class="respawn-hint">PRESS SPACE TO RESPAWN</div>
+    </div>
+    
+    <!-- Connection Status -->
+    <div id="connection-status" class="connecting">CONNECTING...</div>
+
+    <script>
+        // Supabase config for leaderboard (Game DB)
+        const SUPABASE_URL = 'https://dptfaadytfvqzjhikkvc.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRwdGZhYWR5dGZ2cXpqaGlra3ZjIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3MjU1MDU5MiwiZXhwIjoyMDg4MTI2NTkyfQ.1I8M2Ow7GrTF_6P8BStCqaHJnec6Lu_7S2OKO06gPgg';
+        
+        // WebSocket server URL - running on Ivy's Mac (public IP)
+        // Note: Router port forwarding needed for external access
+        const WS_URL = window.location.hostname === 'localhost' 
+            ? 'ws://localhost:8081'
+            : 'ws://108.46.57.10:8081';
+        
+        // Game state
+        let ws = null;
+        let playerId = null;
+        let playerName = '';
+        let players = new Map();
+        let projectiles = new Map();
+        let myPlayer = null;
+        let arena = { width: 800, height: 600 };
+        let isDead = false;
+        
+        // Input state
+        const keys = { w: false, a: false, s: false, d: false };
+        let mouseX = 0, mouseY = 0;
+        
+        // Canvas
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Pixel art sprites (simple shapes for now)
+        const PLAYER_SIZE = 24;
+        const BULLET_SIZE = 6;
+        
+        // DOM elements
+        const joinScreen = document.getElementById('join-screen');
+        const respawnScreen = document.getElementById('respawn-screen');
+        const connectionStatus = document.getElementById('connection-status');
+        const healthDisplay = document.getElementById('health-display');
+        const ammoDisplay = document.getElementById('ammo-display');
+        const killsDisplay = document.getElementById('kills-display');
+        const lbEntries = document.getElementById('lb-entries');
+        const killFeed = document.getElementById('kill-feed');
+        
+        // Connect to WebSocket server
+        function connect() {
+            connectionStatus.textContent = 'CONNECTING...';
+            connectionStatus.className = 'connecting';
+            
+            ws = new WebSocket(WS_URL);
+            
+            ws.onopen = () => {
+                connectionStatus.textContent = 'CONNECTED';
+                connectionStatus.className = 'connected';
+            };
+            
+            ws.onclose = () => {
+                connectionStatus.textContent = 'DISCONNECTED';
+                connectionStatus.className = 'disconnected';
+                setTimeout(connect, 3000);
+            };
+            
+            ws.onerror = (err) => {
+                console.error('WebSocket error:', err);
+            };
+            
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                handleMessage(data);
+            };
+        }
+        
+        // Handle server messages
+        function handleMessage(data) {
+            switch (data.type) {
+                case 'joined':
+                    playerId = data.playerId;
+                    myPlayer = data.player;
+                    arena = data.arena;
+                    data.players.forEach(p => players.set(p.id, p));
+                    joinScreen.classList.add('hidden');
+                    updateUI();
+                    break;
+                    
+                case 'playerJoined':
+                    players.set(data.player.id, data.player);
+                    break;
+                    
+                case 'playerLeft':
+                    players.delete(data.playerId);
+                    break;
+                    
+                case 'state':
+                    data.players.forEach(p => {
+                        players.set(p.id, p);
+                        if (p.id === playerId) {
+                            myPlayer = p;
+                        }
+                    });
+                    // Update projectiles
+                    projectiles.clear();
+                    data.projectiles.forEach(p => projectiles.set(p.id, p));
+                    updateUI();
+                    updateLeaderboard();
+                    break;
+                    
+                case 'projectile':
+                    projectiles.set(data.projectile.id, data.projectile);
+                    break;
+                    
+                case 'projectileRemoved':
+                    projectiles.delete(data.id);
+                    break;
+                    
+                case 'hit':
+                    if (data.playerId === playerId) {
+                        // Screen flash on hit
+                        canvas.style.boxShadow = '0 0 50px #d32f2f';
+                        setTimeout(() => canvas.style.boxShadow = '', 100);
+                        
+                        if (data.health <= 0) {
+                            isDead = true;
+                            respawnScreen.classList.add('show');
+                        }
+                    }
+                    projectiles.delete(data.projectileId);
+                    break;
+                    
+                case 'kill':
+                    addKillMessage(data.killerName, data.victimName);
+                    if (data.killerId === playerId) {
+                        saveKillToLeaderboard(playerName);
+                    }
+                    break;
+                    
+                case 'playerRespawned':
+                    if (data.player.id === playerId) {
+                        isDead = false;
+                        respawnScreen.classList.remove('show');
+                        myPlayer = data.player;
+                    }
+                    players.set(data.player.id, data.player);
+                    break;
+                    
+                case 'reload':
+                    if (myPlayer) {
+                        myPlayer.ammo = data.ammo;
+                        updateUI();
+                    }
+                    break;
+            }
+        }
+        
+        // Update UI displays
+        function updateUI() {
+            if (myPlayer) {
+                healthDisplay.textContent = myPlayer.health;
+                healthDisplay.style.color = myPlayer.health <= 3 ? '#e74c3c' : '#2ecc71';
+                ammoDisplay.textContent = myPlayer.ammo;
+                killsDisplay.textContent = myPlayer.kills;
+            }
+        }
+        
+        // Update leaderboard
+        function updateLeaderboard() {
+            const sorted = Array.from(players.values())
+                .sort((a, b) => b.kills - a.kills)
+                .slice(0, 8);
+            
+            lbEntries.innerHTML = sorted.map(p => `
+                <div class="lb-entry ${p.id === playerId ? 'you' : ''}">
+                    <span class="lb-name">${escapeHtml(p.name)}</span>
+                    <span class="lb-kills">${p.kills}</span>
+                </div>
+            `).join('');
+        }
+        
+        // Add kill message
+        function addKillMessage(killer, victim) {
+            const msg = document.createElement('div');
+            msg.className = 'kill-msg';
+            msg.innerHTML = `<span class="killer">${escapeHtml(killer)}</span> killed <span class="victim">${escapeHtml(victim)}</span>`;
+            killFeed.appendChild(msg);
+            setTimeout(() => msg.remove(), 5000);
+        }
+        
+        // Save kill to Supabase leaderboard
+        async function saveKillToLeaderboard(name) {
+            try {
+                // Check if player exists
+                const checkRes = await fetch(`${SUPABASE_URL}/rest/v1/game_leaderboard?name=eq.${encodeURIComponent(name)}`, {
+                    headers: {
+                        'apikey': SUPABASE_KEY,
+                        'Authorization': `Bearer ${SUPABASE_KEY}`
+                    }
+                });
+                const existing = await checkRes.json();
+                
+                if (existing.length > 0) {
+                    // Update existing
+                    await fetch(`${SUPABASE_URL}/rest/v1/game_leaderboard?name=eq.${encodeURIComponent(name)}`, {
+                        method: 'PATCH',
+                        headers: {
+                            'apikey': SUPABASE_KEY,
+                            'Authorization': `Bearer ${SUPABASE_KEY}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ kills: existing[0].kills + 1 })
+                    });
+                } else {
+                    // Create new
+                    await fetch(`${SUPABASE_URL}/rest/v1/game_leaderboard`, {
+                        method: 'POST',
+                        headers: {
+                            'apikey': SUPABASE_KEY,
+                            'Authorization': `Bearer ${SUPABASE_KEY}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ name, kills: 1 })
+                    });
+                }
+            } catch (e) {
+                console.error('Leaderboard save error:', e);
+            }
+        }
+        
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Draw pixel art player
+        function drawPlayer(p, isMe = false) {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.angle);
+            
+            // Body (pixel art style square)
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-PLAYER_SIZE/2, -PLAYER_SIZE/2, PLAYER_SIZE, PLAYER_SIZE);
+            
+            // Outline
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-PLAYER_SIZE/2, -PLAYER_SIZE/2, PLAYER_SIZE, PLAYER_SIZE);
+            
+            // Gun barrel
+            ctx.fillStyle = '#333';
+            ctx.fillRect(PLAYER_SIZE/2 - 4, -3, 12, 6);
+            
+            // Eyes (facing direction)
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(2, -6, 6, 6);
+            ctx.fillRect(2, 2, 6, 6);
+            ctx.fillStyle = '#000';
+            ctx.fillRect(5, -4, 3, 3);
+            ctx.fillRect(5, 4, 3, 3);
+            
+            ctx.restore();
+            
+            // Health bar
+            if (p.health < p.maxHealth || isMe) {
+                const barWidth = 30;
+                const barHeight = 4;
+                const healthPercent = p.health / (p.maxHealth || 10);
+                
+                ctx.fillStyle = '#333';
+                ctx.fillRect(p.x - barWidth/2, p.y - PLAYER_SIZE/2 - 12, barWidth, barHeight);
+                
+                ctx.fillStyle = healthPercent > 0.3 ? '#2ecc71' : '#e74c3c';
+                ctx.fillRect(p.x - barWidth/2, p.y - PLAYER_SIZE/2 - 12, barWidth * healthPercent, barHeight);
+            }
+            
+            // Name tag
+            ctx.font = '8px "Press Start 2P"';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = isMe ? '#2ecc71' : '#fff';
+            ctx.fillText(p.name, p.x, p.y + PLAYER_SIZE/2 + 16);
+        }
+        
+        // Draw projectile
+        function drawProjectile(p) {
+            ctx.fillStyle = '#f39c12';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, BULLET_SIZE/2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Glow effect
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#f39c12';
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+        
+        // Draw arena
+        function drawArena() {
+            // Background
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(0, 0, arena.width, arena.height);
+            
+            // Grid
+            ctx.strokeStyle = '#252525';
+            ctx.lineWidth = 1;
+            const gridSize = 40;
+            for (let x = 0; x <= arena.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, arena.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= arena.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(arena.width, y);
+                ctx.stroke();
+            }
+            
+            // Border
+            ctx.strokeStyle = '#d32f2f';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(2, 2, arena.width - 4, arena.height - 4);
+        }
+        
+        // Main render loop
+        function render() {
+            drawArena();
+            
+            // Draw projectiles
+            projectiles.forEach(p => drawProjectile(p));
+            
+            // Draw players
+            players.forEach(p => {
+                if (p.health > 0) {
+                    drawPlayer(p, p.id === playerId);
+                }
+            });
+            
+            requestAnimationFrame(render);
+        }
+        
+        // Input handling
+        document.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() in keys) {
+                keys[e.key.toLowerCase()] = true;
+            }
+            if (e.code === 'Space' && isDead) {
+                ws.send(JSON.stringify({ type: 'respawn' }));
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            if (e.key.toLowerCase() in keys) {
+                keys[e.key.toLowerCase()] = false;
+            }
+        });
+        
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+        });
+        
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button === 0 && myPlayer && myPlayer.health > 0 && myPlayer.ammo > 0) {
+                const angle = Math.atan2(mouseY - myPlayer.y, mouseX - myPlayer.x);
+                ws.send(JSON.stringify({ type: 'shoot', angle }));
+            }
+        });
+        
+        // Movement update loop
+        function updateMovement() {
+            if (!myPlayer || isDead) return;
+            
+            const speed = 4;
+            let dx = 0, dy = 0;
+            
+            if (keys.w) dy -= speed;
+            if (keys.s) dy += speed;
+            if (keys.a) dx -= speed;
+            if (keys.d) dx += speed;
+            
+            // Normalize diagonal movement
+            if (dx !== 0 && dy !== 0) {
+                dx *= 0.707;
+                dy *= 0.707;
+            }
+            
+            if (dx !== 0 || dy !== 0 || true) {
+                const newX = Math.max(15, Math.min(arena.width - 15, myPlayer.x + dx));
+                const newY = Math.max(15, Math.min(arena.height - 15, myPlayer.y + dy));
+                const angle = Math.atan2(mouseY - myPlayer.y, mouseX - myPlayer.x);
+                
+                myPlayer.x = newX;
+                myPlayer.y = newY;
+                myPlayer.angle = angle;
+                
+                ws.send(JSON.stringify({
+                    type: 'move',
+                    x: newX,
+                    y: newY,
+                    angle
+                }));
+            }
+        }
+        
+        setInterval(updateMovement, 1000 / 60);
+        
+        // Join game
+        document.getElementById('join-btn').addEventListener('click', joinGame);
+        document.getElementById('player-name').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') joinGame();
+        });
+        
+        function joinGame() {
+            const nameInput = document.getElementById('player-name');
+            playerName = nameInput.value.trim();
+            
+            if (!playerName) {
+                nameInput.style.borderColor = '#e74c3c';
+                return;
+            }
+            
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'join', name: playerName }));
+            }
+        }
+        
+        // Start
+        connect();
+        render();
+    </script>
+</body>
+</html>
